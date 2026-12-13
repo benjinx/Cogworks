@@ -1,0 +1,43 @@
+Texture/UV Manipulation
+
+UVScroller - Continuous directional scrolling
+UVRandomizer - Randomize starting offset
+UVRotator - Continuous rotation
+UVAnimator - Animated offset/tiling
+MultiUVController - Control multiple texture layers
+UVOscillator - Oscillating uv movment
+
+Material/Shader controllers
+EmissionController - emission intensity/color
+MaterialColorAnimator - animate material colors
+DissolveController - control dissolve amount
+DistortionController - control distortion intensity
+FresnelController - control rim effects
+TextureBlendController - control texture blending
+
+Environmental Animation
+VertexAnimator - wind and vertex movement
+LightCookieAnimator - animated lighting
+ParticleController - reusable particle behavior
+FloatingObject - subtle floating/bobbing
+Rotator - simple object rotation
+ScaleAnimator - pulsing and scaling
+
+Cogswork
+├── Animation
+│   ├── Rotator
+│   ├── Oscillator
+│   └── FloatingObject
+│
+├── Rendering
+│   ├── UV
+│   │   ├── UVScroller
+│   │   ├── UVRandomizer
+│   │   └── UVRotator
+│   │
+│   ├── Materials
+│   │   ├── EmissionController
+│   │   └── MaterialColorAnimator
+│   │
+│   └── Shaders
+│       └── ShaderPropertyController

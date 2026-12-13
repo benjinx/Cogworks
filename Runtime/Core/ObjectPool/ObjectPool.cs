@@ -24,8 +24,8 @@ public class ObjectPool : MonoBehaviour
 
     // Used in preheat, allows us to not fire off onspawn/ondespawn for it.
     private bool suppressEvents = false;
-
-    public ObjectPool<GameObject> pool;
+    
+    private ObjectPool<GameObject> pool;
 
     void Awake()
     {

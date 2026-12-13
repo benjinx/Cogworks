@@ -1,7 +1,7 @@
 {
   "name": "com.froggygames.cogworks",
   "displayName": "Froggy Games Cogworks",
-  "version": "0.0.6",
+  "version": "0.0.7",
   "unity": "6000.0",
   "unityRelease": "30f1",
   "description": "Froggy Games Utility Library",
@@ -13,12 +13,11 @@
     "froggy games cogworks"
   ],
   "author": {
-    "name": "Froggy Games",
-    "url": "N/A",
-    "email": "N/A"
+    "name": "Froggy Games"
   },
   "type": "library",
   "dependencies": {
-    "com.unity.splines": "2.8.4"
+    "com.unity.splines": "2.8.4",
+    "com.unity.cinemachine": "6.6.0"
   }
 }

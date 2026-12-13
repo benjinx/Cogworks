@@ -1,205 +1,119 @@
 using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 using UnityEngine.Events;
 
-[RequireComponent(typeof(BoxCollider))]
+[RequireComponent(typeof(Collider))]
 public class Hitbox : MonoBehaviour
 {
-    public enum HitboxMode
+    public int damage = 10;
+
+    [SerializeField]
+    private UnityEvent onHit;
+    
+    private readonly HashSet<Hurtbox> hitTargets = new HashSet<Hurtbox>();
+    
+    private Collider hitboxCollider;
+
+    private void Awake()
     {
-        Manual,
-        Ticking,
-        Duration,
+        hitboxCollider = GetComponent<Collider>();
+        hitboxCollider.isTrigger = true;
+        hitboxCollider.enabled = false;
     }
 
-    public bool debugGizmos = false;
-
-    public LayerMask hitLayers;
-
-    public HitboxMode mode;
-
-    public float tickInterval;
-
-    public float duration;
-
-    public UnityEvent onHit;
-
-    private BoxCollider boxCollider;
-
-    private List<Collider> hitObjects = new List<Collider>();
-
-    private float moveDistance;
-
-    private Vector3 previousPostion;
-
-    private Timer durationTimer;
-
-    private string tickIdenfier;
-
-    // Do an example of a spline hitbox
-
-    void Awake()
+    private void OnTriggerEnter(Collider other)
     {
-        boxCollider = GetComponent<BoxCollider>();
-
-        EnableHitbox();
-
-        previousPostion = transform.position;
-
-        tickIdenfier = gameObject.name + " tick";
-    }
-
-    private void Update()
-    {
-        // Check if the collider is active
-        if (boxCollider.enabled)
-        {
-            // This will give us a more accurate distance to check,
-            // which should prevent skipping at higher speeds
-            moveDistance = Vector3.Distance(previousPostion, transform.position);
-
-            float checkDistance = 0.5f;
-
-            // if we have a move distance, let's use that, otherwise we'll just default to the checkDistance
-            if (moveDistance > 0)
-            {
-                checkDistance = moveDistance;
-            }
-
-            List<Collider> hitObjectsThisFrame = new List<Collider>();
-
-            RaycastHit[] raycastHits = Physics.BoxCastAll(transform.position,
-                                                        boxCollider.bounds.extents * 0.5f,
-                                                        Vector3.forward,
-                                                        transform.rotation,
-                                                        checkDistance,
-                                                        hitLayers);
-
-            // Add new
-            foreach (RaycastHit hit in raycastHits)
-            {
-                // Skip ourselves
-                if (hit.collider == boxCollider)
-                {
-                    continue;
-                }
-
-                if (hit.collider.TryGetComponent(out Hitbox hitbox))
-                {
-                    if (!hitObjects.Contains(hit.collider))
-                    {
-                        hitObjects.Add(hit.collider);
-
-                        onHit?.Invoke();
-
-                        hitbox.onHit?.Invoke();
-                    }
-
-                    hitObjectsThisFrame.Add(hit.collider);
-                }
-            }
-
-            // Verify our list is up to date by removing old colliders
-            for (int i = hitObjects.Count - 1; i >= 0; --i)
-            {
-                Collider collider = hitObjects[i];
-
-                if (!hitObjectsThisFrame.Contains(collider))
-                {
-                    if (mode == HitboxMode.Ticking)
-                    {
-                        Timer tickingTimer = GetTickingTimer(collider.gameObject);
-
-                        tickingTimer.StopTimer();
-                        Destroy(tickingTimer);
-                    }
-
-                    hitObjects.RemoveAt(i);
-                }
-            }
-
-
-            // This is considered stay? if it's in the list and nothing
-            // is happening to it? while it's in list?
-            foreach (Collider collider in hitObjects)
-            {
-                if (mode == HitboxMode.Ticking)
-                {
-                    // Check if we already have the ticking timer, if not add and start
-                    if (GetTickingTimer(collider.gameObject) == null)
-                    {
-                        Timer tickTimer = collider.gameObject.AddComponent<Timer>();
-                        tickTimer.identifer = tickIdenfier;
-                        tickTimer.duration = tickInterval;
-                        tickTimer.repeating = true;
-                        tickTimer.onComplete_Internal += InvokeHit;
-                        tickTimer.StartTimer();
-                    }
-                }
-            }
-
-            previousPostion = transform.position;
-        }
-    }
-
-    private Timer GetTickingTimer(GameObject gobj)
-    {
-        // Find all timers
-        List<Timer> timers = gobj.GetComponents<Timer>().ToList();
-
-        foreach (Timer timer in timers)
-        {
-            // Find the ticking one
-            if (timer.identifer == tickIdenfier)
-            {
-                return timer;
-            }
-        }
-
-        return null;
-    }
-
-    private void InvokeHit()
-    {
-        onHit?.Invoke();
-    }
-
-    public void EnableHitbox()
-    {
-        hitObjects.Clear();
-        boxCollider.enabled = true;
-
-        if (mode == HitboxMode.Duration)
-        {
-            durationTimer = gameObject.AddComponent<Timer>();
-            durationTimer.endAction = Timer.EndAction.DestroyTimer;
-            durationTimer.duration = duration;
-            durationTimer.onComplete_Internal += DisableHitbox;
-            durationTimer.StartTimer();
-        }
-    }
-
-    public void DisableHitbox()
-    {
-        boxCollider.enabled = false;
-    }
-
-    private void OnDrawGizmos()
-    {
-        if (!debugGizmos)
+        if (!other.TryGetComponent(out Hurtbox hurtbox))
         {
             return;
         }
 
-        BoxCollider debugBoxCollider = GetComponent<BoxCollider>();
-
-        if (debugBoxCollider != null)
+        if (!hitTargets.Add(hurtbox))
         {
-            Gizmos.color = Color.red;
-            Gizmos.matrix = transform.localToWorldMatrix;
-            Gizmos.DrawWireCube(debugBoxCollider.center, debugBoxCollider.size);
-            //Gizmos.DrawCube(debugBoxCollider.center, debugBoxCollider.size);
+            return;
         }
+        
+        hurtbox.Hurt(damage);
+        
+        onHit?.Invoke();
+    }
+
+    [ContextMenu("Enable Hitbox")]
+    public void EnableHitbox()
+    {
+        hitTargets.Clear();
+        hitboxCollider.enabled = true;
+    }
+
+    public void DisableHitbox()
+    {
+        hitboxCollider.enabled = false;
+    }
+    
+    private void OnDrawGizmos()
+    {
+        Gizmos.color = Color.red;
+        Gizmos.matrix = transform.localToWorldMatrix;
+        
+        if (TryGetComponent(out BoxCollider box))
+        {
+            Gizmos.DrawWireCube(box.center, box.size);
+        }
+        else if (TryGetComponent(out SphereCollider sphere))
+        {
+            Gizmos.DrawWireSphere(sphere.center, sphere.radius);
+        }
+        else if (TryGetComponent(out CapsuleCollider capsule))
+        {
+            DrawCapsuleGizmo(capsule);
+        }
+        else if (TryGetComponent(out MeshCollider mesh))
+        {
+            if (mesh.sharedMesh != null)
+            {
+                Gizmos.DrawWireMesh(mesh.sharedMesh);
+            }
+        }
+    }
+    
+    private void DrawCapsuleGizmo(CapsuleCollider capsule)
+    {
+        Vector3 center = capsule.center;
+
+        float radius = capsule.radius;
+        float height = Mathf.Max(capsule.height, radius * 2f);
+
+        Vector3 axis = capsule.direction switch
+        {
+            0 => Vector3.right,
+            1 => Vector3.up,
+            2 => Vector3.forward,
+            _ => Vector3.up
+        };
+
+        Vector3 offset = axis * (height * 0.5f - radius);
+
+        Vector3 point1 = center + offset;
+        Vector3 point2 = center - offset;
+
+        // Draw the two end spheres.
+        Gizmos.DrawWireSphere(point1, radius);
+        Gizmos.DrawWireSphere(point2, radius);
+
+        // Draw connecting lines.
+        Vector3 perpendicular1 = Vector3.Cross(axis, Vector3.up).normalized;
+
+        if (perpendicular1.sqrMagnitude < 0.01f)
+        {
+            perpendicular1 = Vector3.Cross(axis, Vector3.right).normalized;
+        }
+
+        Vector3 perpendicular2 = Vector3.Cross(axis, perpendicular1).normalized;
+
+        Gizmos.DrawLine(point1 + perpendicular1 * radius, point2 + perpendicular1 * radius);
+        Gizmos.DrawLine(point1 - perpendicular1 * radius, point2 - perpendicular1 * radius);
+
+        Gizmos.DrawLine(point1 + perpendicular2 * radius, point2 + perpendicular2 * radius);
+        Gizmos.DrawLine(point1 - perpendicular2 * radius, point2 - perpendicular2 * radius);
     }
 }
